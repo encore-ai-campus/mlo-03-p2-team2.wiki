@@ -4,15 +4,12 @@
 
 ```text
 data/
-  00_origin/       공용 원천 CSV·GeoJSON과 컬럼 설명 JSON
-  01_bronze/       원천 값과 행을 보존한 데이터
-  02_silver/       컬럼명·타입·값을 표준화한 데이터
-  03_gold/
-    dimensions/   차원 테이블
-    facts/        사실 테이블
-    marts/        분석 목적별 마트
-  ai_ready/        합의된 AI 활용 산출물
-  quarantine/      격리 데이터가 필요한 경우 사용
+  origin/         팀 공용 원천, CSV 분할 파일과 체크섬
+  01_bronze/      01~05 관점별 원천 보존 Parquet
+  02_silver/      01~05 관점별 표준화 Parquet
+  03_gold/        01~05 관점별 사실·차원 Parquet
+  ai_ready/       합의된 AI 활용 산출물
+  quarantine/     격리 데이터가 필요한 경우 사용
 src/domains/       관점별 변환·검증 코드
 tests/domains/     관점별 테스트
 docs/domains/      관점별 설계·변환 기록
@@ -27,10 +24,10 @@ reports/           공유용 검증 결과
 | `04_license` | 사업체 인허가 이력과 점검 당시 매칭 |
 | `05_geospatial` | 지역별 점검 패턴 |
 
-각 관점은 `src/domains/<관점>/`, `tests/domains/<관점>/`, `docs/domains/<관점>.md`에 작업을 정리합니다. 단계 산출물은 해당 단계의 관점 폴더에 둡니다. 04번을 예로 들면 `data/01_bronze/04_license/`, `data/02_silver/04_license/`, `data/03_gold/facts/04_license/`를 사용합니다.
+각 관점은 `src/domains/<관점>/`, `tests/domains/<관점>/`, `docs/domains/<관점>.md`에 작업을 정리합니다. 단계 산출물은 해당 단계 바로 아래 같은 이름의 관점 폴더에 둡니다. 04번은 `data/01_bronze/04_license/`, `data/02_silver/04_license/`, `data/03_gold/04_license/`를 사용합니다. 예를 들어 04번 Gold 사실 파일은 `04_fact_license_event.parquet`입니다.
 
-팀은 `data/00_origin/`에서 같은 원천 버전을 사용합니다. 로컬에서 파이프라인을 실행할 때 원천은 포털에서 받은 파일명을 사용합니다. 04번 공유 파일은 `04_origin_food_inspections.csv.gz.part-001`, `04_silver_food_inspections.parquet`처럼 `04_`와 단계명을 붙입니다. 공유 파일을 복원하면 원래 경로와 이름으로 돌아갑니다. 원천과 전체 생성 데이터의 공유 위치는 코드 저장소와 별도로 관리합니다.
+Git의 `data/origin/`에 원천을 팀 공용으로 한 번만 올립니다. 큰 CSV는 gzip으로 압축한 뒤 두 조각으로 나눕니다. `python src/ingestion/restore_origin.py --restore`를 실행하면 조각과 원천 SHA-256을 확인하고 같은 폴더에 CSV를 복원합니다. 담당자는 복원한 원천으로 자신의 단계별 Parquet를 로컬에 생성합니다.
 
-관점별 작업을 통합할 때 공통 차원의 키와 표준화 규칙을 먼저 합의합니다. 합의된 차원은 하나로 관리하고 관점별 사실 테이블에서 참조합니다. 팀 규칙이 정해지면 이 페이지의 경로와 명명 예시를 같이 갱신합니다.
+관점별 작업을 통합할 때 행 단위와 키, 스키마, 데이터 값, 처리 규칙이 같은 테이블은 공용으로 하나를 유지합니다. 관점별 사실 테이블은 합의된 공통 차원을 참조합니다.
 
 [초기 프로젝트 기획서](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/main/docs/00_project_plan.md) · [공용 작업 규칙](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/main/AGENTS.md)
