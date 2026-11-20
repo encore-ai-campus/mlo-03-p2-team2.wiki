@@ -4,7 +4,7 @@
 
 ```text
 data/
-  origin/         팀 공용 원천, CSV 분할 파일과 체크섬
+  00_origin/      팀 공용 원천, CSV 분할 파일과 체크섬
   01_bronze/      01~05 관점별 원천 보존 Parquet
   02_silver/      01~05 관점별 표준화 Parquet
   03_gold/        01~05 관점별 사실·차원 Parquet
@@ -26,7 +26,7 @@ reports/           공유용 검증 결과
 
 각 관점은 `src/domains/<관점>/`, `tests/domains/<관점>/`, `docs/domains/<관점>.md`에 작업을 정리합니다. 단계 산출물은 해당 단계 바로 아래 같은 이름의 관점 폴더에 둡니다. 04번은 `data/01_bronze/04_license/`, `data/02_silver/04_license/`, `data/03_gold/04_license/`를 사용합니다. 예를 들어 04번 Gold 사실 파일은 `04_fact_license_event.parquet`입니다.
 
-Git의 `data/origin/`에 원천을 팀 공용으로 한 번만 올립니다. 큰 CSV는 gzip으로 압축한 뒤 두 조각으로 나눕니다. `python src/ingestion/restore_origin.py --restore`를 실행하면 조각과 원천 SHA-256을 확인하고 같은 폴더에 CSV를 복원합니다. 담당자는 복원한 원천으로 자신의 단계별 Parquet를 로컬에 생성합니다.
+Git의 `data/00_origin/`에 원천을 팀 공용으로 한 번만 올립니다. 큰 CSV는 gzip으로 압축한 뒤 두 조각으로 나눕니다. `python src/ingestion/restore_origin.py --restore`를 실행하면 조각과 원천 SHA-256을 확인하고 같은 폴더에 CSV를 복원합니다. 담당자는 복원한 원천으로 자신의 단계별 Parquet를 로컬에 생성합니다.
 
 관점별 작업을 통합할 때 행 단위와 키, 스키마, 데이터 값, 처리 규칙이 같은 테이블은 공용으로 하나를 유지합니다. 관점별 사실 테이블은 합의된 공통 차원을 참조합니다.
 
