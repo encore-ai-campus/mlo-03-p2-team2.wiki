@@ -1,6 +1,6 @@
 # 저장소 구조와 관점별 작업
 
-번호가 붙은 단계 폴더를 기준으로 로컬 산출물과 관점별 작업을 정리합니다. 이 구조는 04번 브랜치에서 사용하며, `main`의 공용 구조는 팀이 브랜치를 통합할 때 반영합니다.
+로컬 산출물은 main에서 공유한 단계별 폴더에 맞추고, 관점별 코드는 기존 담당 폴더에서 관리합니다.
 
 ```text
 data/
@@ -31,3 +31,14 @@ Git의 `data/00_origin/`에 원천을 팀 공용으로 한 번만 올립니다. 
 관점별 작업을 통합할 때 행 단위와 키, 스키마, 데이터 값, 처리 규칙이 같은 테이블은 공용으로 하나를 유지합니다. 관점별 사실 테이블은 합의된 공통 차원을 참조합니다.
 
 [초기 프로젝트 기획서](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/main/docs/00_project_plan.md) · [공용 작업 규칙](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/main/AGENTS.md)
+
+## 공용 통합 경로
+
+| 구분 | 위치 |
+| --- | --- |
+| 공용 Bronze | `data/01_bronze/06_integration/` |
+| 공용 Silver | `data/02_silver/06_integration/` |
+| 공용 Gold | `data/03_gold/dimensions/` · `data/03_gold/facts/` |
+| 실행·검증 안내 | [통합 가이드](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/main/docs/domains/06_integration.md) · [공용 Gold 생성기](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/main/src/gold/build_dimensions.py) |
+
+관점별 실행기의 공용 입력 전환 상태는 [팀 통합 작업](https://github.com/encore-ai-campus/mlo-03-p2-team2/wiki/Project-Details#팀-통합-작업)에 기록합니다.

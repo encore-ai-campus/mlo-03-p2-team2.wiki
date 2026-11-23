@@ -1,6 +1,6 @@
 # 프로젝트 상세
 
-2026-11-23 검토본입니다. 관점별 분석 결과는 기존 보고서를 기준으로 정리했습니다. 공용 Bronze·Silver 스냅샷은 11월 23일 `main`에 배포했고, 각 관점의 입력 경로 전환과 팀 Gold·AI-Ready 작업은 후속 단계입니다. [관점별 결과 기준](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/be744f2) · [공용 Bronze·Silver PR #11](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/11)
+2026-11-23 기준입니다. 관점별 분석 결과는 기존 보고서를 기준으로 정리했습니다. 공용 Bronze·Silver 스냅샷과 공용 Gold 생성 코드가 `main`에 반영됐습니다. 관점별 입력 경로 전환과 팀 공용 AI-Ready 학습셋 제작은 후속 단계입니다. [관점별 결과 기준](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/be744f2) · [공용 Bronze·Silver PR #11](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/11) · [Gold 생성 코드 반영](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/be9f8f1)
 
 ## 원천과 AS-IS
 
@@ -25,7 +25,7 @@
 
 [04 컬럼 표준화](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license/02_silver/README.md) · [05 공간 배정과 경계 버전](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/05_geospatial/model.md) · [02 위반 상세와 품질 대사](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/02_violation/README.md)
 
-공용 Silver를 관점별 코드에 연결할 때도 호환 조건이 필요합니다. 예를 들어 공용 점검 `inspection_key`는 `large_string`, 기존 04번의 키는 `string`이라 초기 검증이 실패했습니다. 임시 입력에서 기존 04번 규격으로 맞춘 뒤 Gold 검사 23개를 통과했고 Fact 2개와 차원 3개의 값이 일치했습니다. 02번은 공용 Bronze의 원천 해시를 기존 코드가 읽는 `origin_sha256`에도 전달해 대조했습니다. [관점별 호환성 비교](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/81c13c2/src/domains/integration/README.md#관점별-비교-실행)
+공용 Silver를 관점별 코드에 연결할 때도 호환 조건이 필요합니다. 예를 들어 공용 점검 `inspection_key`는 `large_string`, 기존 04번의 키는 `string`이라 초기 검증이 실패했습니다. 임시 입력에서 기존 04번 규격으로 맞춘 뒤 Gold 검사 23개를 통과했고 Fact 2개와 차원 3개의 값이 일치했습니다. 02번은 공용 Bronze의 원천 해시를 기존 코드가 읽는 `origin_sha256`에도 전달해 대조했습니다. [관점별 호환성 비교](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be9f8f1/docs/domains/06_integration.md#관점별-비교-실행)
 
 ## WBS
 
@@ -46,13 +46,13 @@
 
 | 작업 | 상태 | 확인할 내용 |
 | --- | --- | --- |
-| 공용 Bronze·Silver 통합 | 스냅샷 배포 완료 | 점검 318,627행, 인허가 1,212,132행, 지역 77행을 원천부터 Silver까지 대조하고 배포 산출물 7개의 복원·체크섬을 확인했습니다. |
-| 관점별 입력 전환 | 역할 분담 완료 · 구현 대기 | 기존 입력 경로를 공용본으로 바꾸고 02번 메타데이터와 04번 타입 호환을 적용한 뒤 재검증합니다. |
-| Gold 통합 | 역할 분담 완료 · 구현 대기 | 공용 점검 키와 테이블별 한 행의 의미를 대조해 관점별 결과를 연결합니다. |
-| Gold 중복 차원 정리 | 역할 분담 완료 · 구현 대기 | 의미·키·행 단위가 같은 차원을 확인해 공용 차원으로 정리합니다. |
-| 팀 공용 AI-Ready 데이터 제작 | 역할 분담 완료 · 구현 대기 | 예측 기준일, 사용 가능한 입력, 미래 정답 관찰 기간, 시간순 학습·검증 분할을 정의합니다. |
+| 공용 Bronze·Silver 통합 | 스냅샷 배포 완료 | `06_integration`의 점검 318,627행, 인허가 1,212,132행, 지역 77행을 원천부터 Silver까지 대조했습니다. 배포 산출물 7개의 복원·체크섬은 PR #11에서 확인했습니다. |
+| 관점별 입력 전환 | 비교 실행 완료 · 경로 전환 대기 | 비교용 공용 입력으로 관점별 결과를 대사했습니다. 기존 실행 경로를 공용본으로 바꾸고 02번 메타데이터와 04번 타입 호환을 적용한 뒤 재검증합니다. |
+| 공용 Gold 통합 | 생성·검증 코드 반영 완료 | 기존 관점별 Gold로 공용 차원 9개와 Fact 9개를 생성합니다. `be9f8f1`에서 다시 실행해 행 단위 유일성과 참조 키를 확인했습니다. |
+| Gold 중복 차원 정리 | 공용 차원 생성 완료 | 점검과 인허가에서 겹친 날짜 4,528개를 하나씩으로 통합했습니다. 공용 `dim_date`의 8,175행에는 `__unknown__` 항목이 포함됩니다. |
+| 팀 공용 AI-Ready 데이터 제작 | 역할 분담 완료 · 구현 대기 | 01번 질의용 집계와 02번 특성 후보가 있습니다. 팀 학습용 정답, 예측 기준일, 입력 범위, 시간순 분할을 확정해야 합니다. |
 
-[공용 배포·검증 근거](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/11)
+[공용 Bronze·Silver 배포](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/11) · [Gold 재생성·검증 코드](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be9f8f1/src/gold/build_dimensions.py) · [02번 AI-Ready 특성 후보](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be9f8f1/docs/domains/02_violation/ai_ready_feature_draft.md)
 
 ## 요구사항 명세
 
@@ -82,7 +82,7 @@
 
 ## ERD와 측정값
 
-draw.io 첫 페이지는 04번의 실제 Gold 모델이고 두 번째 페이지는 01~05가 공용 점검 키를 쓰는 통합 검토안입니다. 04번에서 `dim_date.date_key`는 점검 팩트에는 점검일, 인허가 이력 팩트에는 발급일을 뜻합니다. 두 팩트가 면허·사업장·날짜 차원을 공유하며, 점검의 선택 인허가 ID는 후보가 하나일 때만 채웁니다. [04 Gold 모델과 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license/03_gold/README.md)
+draw.io 첫 페이지는 04번의 실제 Gold 모델이고 두 번째 페이지는 초기 공용 점검 모델 검토안입니다. 공용 Gold가 생성하는 Fact 이름과 행 단위는 README에 정리했습니다. 04번에서 `dim_date.date_key`는 점검 Fact의 점검일과 인허가 이력 Fact의 발급일을 연결합니다. 두 Fact가 면허·사업장·날짜 차원을 공유하며, 점검의 선택 인허가 ID는 후보가 하나일 때만 채웁니다. [04 Gold 모델과 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license/03_gold/README.md)
 
 README의 Fact·마트 표에 각 테이블의 행 단위와 측정값을 정리했습니다. 실제 결합에서 적용할 세부 기준은 다음과 같습니다.
 
@@ -98,7 +98,7 @@ README에 단계별 입력·출력과 실행 코드를 정리했습니다. 관�
 
 - **Bronze** CSV는 헤더 다음부터 논리 레코드를 셉니다. 인용부호 안에 줄바꿈이 있어도 같은 행으로 읽습니다. `source_row_num`은 원천 파일과 해시가 같은 경우에만 추적 키로 비교합니다.
 - **Silver와 품질 검증** 04 실행기는 Silver 생성 후 Bronze와 Silver를 대조합니다. 결측이나 이상치가 남아 있어도 예외 사유와 전후 집계가 정확히 재현되면 해당 품질 검증은 통과할 수 있습니다.
-- **Gold** 04 검증은 PK·FK와 행 보존을 확인한 뒤 Silver에서 유효기간 후보 수와 매칭 상태를 재계산합니다. 팀 통합에서는 위반·재검사 등 일대다 출력의 집계 단위를 먼저 정해야 합니다.
+- **Gold** 04 검증은 PK·FK와 행 보존을 확인한 뒤 Silver에서 유효기간 후보 수와 매칭 상태를 재계산합니다. 공용 Gold 생성기는 기존 관점별 Gold를 입력으로 사용합니다. 02번 위반 Fact가 분할 상태이면 복원한 뒤 참조 키를 검증해 공용 `facts/`에 생성합니다. 위반·재검사를 점검 단위 지표에 붙일 때는 필요한 값을 점검 키별로 먼저 집계합니다.
 - **AI-Ready 계획** 기준일 이전에 알 수 있었던 특성과 이후 실제 결과의 관찰 구간을 분리하고 시간순으로 학습·검증 구간을 나눕니다. 팀 공용 산출물은 역할 분담을 완료했습니다.
 
 ## 수행 결과
@@ -136,3 +136,9 @@ python -m pytest -q tests/domains/04_license tests/test_restore_origin.py
 ```
 
 시연용 HTML 보고서는 저장소에서 받아 브라우저로 열 수 있습니다. [02 위반 유형 분석 HTML](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/02_violation/violations_analysis.html) · [03 재검사와 재관측 분석 HTML](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/03_repeat_inspection/inspection_analysis.html) · [04 실행 문서](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license.md#산출물-재현)
+
+공용 Gold를 별도 출력 경로에서 재생성·검증하는 명령입니다.
+
+```powershell
+python src/gold/build_dimensions.py --output-dir reports/runs/06_integration/gold-check
+```
