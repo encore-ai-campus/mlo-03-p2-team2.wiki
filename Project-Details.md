@@ -1,6 +1,6 @@
 # 프로젝트 상세
 
-2026-11-23 검토본입니다. 관점별 구현과 병합 기록은 GitHub `main`의 `be744f2`와 01~05 관점별 보고서를 기준으로 확인했습니다. 팀 통합은 역할 분담을 마친 상태입니다. [검토 기준 커밋](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/be744f2)
+2026-11-23 검토본입니다. 관점별 분석 결과는 기존 보고서를 기준으로 정리했습니다. 공용 Bronze·Silver 스냅샷은 11월 23일 `main`에 배포했고, 각 관점의 입력 경로 전환과 팀 Gold·AI-Ready 작업은 후속 단계입니다. [관점별 결과 기준](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/be744f2) · [공용 Bronze·Silver PR #11](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/11)
 
 ## 원천과 AS-IS
 
@@ -11,6 +11,21 @@
 | 커뮤니티 지역 경계 · 77개 Feature | 주소와 지역 경계가 별도이고 점검에는 좌표 공란·경계 밖 위치가 있습니다. 05번 로컬 검증용 점검 파일의 행 수는 공용본과 같지만 SHA-256이 달랐습니다. | 지역 배정에는 좌표계와 경계 버전이 필요합니다. 입력 해시가 다른 결과는 배치별로 구분해야 합니다. |
 
 [시카고시 식품위생 점검](https://data.cityofchicago.org/d/4ijn-s7e5) · [사업체 인허가](https://data.cityofchicago.org/d/r5kz-chrr) · [지역 경계](https://data.cityofchicago.org/d/igwz-8jzy) · [공용 원천 매니페스트](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/metadata/source_catalog/verification/download_manifest.csv) · [03 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/03_repeat_inspection.md) · [04 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license.md) · [05 입력 스냅샷](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/05_geospatial/README.md)
+
+### 데이터 간 차이와 표준화
+
+| 연결 대상 | 차이 때문에 생기는 문제 | 표준화와 검증 |
+| --- | --- | --- |
+| 점검 ↔ 인허가 식별자 | `License #`와 `LICENSE NUMBER`는 공통 면허번호를 담지만 컬럼명이 다릅니다. `Inspection ID`는 점검 키, `LICENSE ID`는 이력 키입니다. 점검의 `0`이나 `9999999`를 그대로 쓰면 사업장에 잘못 연결할 수 있습니다. | 면허번호는 문자열 `license_number_key`로 맞추고 예외를 `null`로 남깁니다. 점검 키와 인허가 이력 키는 각각 유지합니다. |
+| 점검일 ↔ 인허가 유효기간 | 점검 `11/18/2026`은 사건이 일어난 날이고 인허가 `07/16/2025`~`07/15/2027`은 이력의 기간입니다. 면허번호만으로 붙이면 여러 발급·갱신 이력이 같은 점검에 연결돼 집계가 커질 수 있습니다. | 날짜를 `date32`로 변환하고 양끝을 포함한 기간 조건을 적용합니다. 기간 공란·역전은 후보 계산에서 제외하며, 0개·1개·복수 후보의 상태를 남깁니다. |
+| 점검 결과 ↔ 인허가 상태 | `Results='Fail'`은 점검 결과이고 `LICENSE STATUS='AAI'`는 인허가 상태입니다. 두 컬럼 모두 코드처럼 정리할 수 있지만 업무 의미와 집계 분모가 다릅니다. | 점검은 `result_cd='FAIL'`, 인허가는 `recorded_status_cd='AAI'`로 각각 표준화합니다. 평가 완료 건수와 불합격률은 점검 결과만으로 집계합니다. |
+| 점검 위치 ↔ 커뮤니티 경계 | 점검은 `Longitude`·`Latitude`라는 점을 저장하고 GeoJSON은 `area_numbe`로 식별하는 `MultiPolygon`을 저장합니다. 위치에 지역 번호가 직접 들어 있지 않아 숫자나 컬럼명만으로 조인할 수 없습니다. | 위치를 `[경도, 위도]`로 맞추고 합의한 경계 버전과 공간 교차를 검사합니다. 좌표 공란, 경계 밖, 여러 경계에 걸린 점검의 사유를 구분합니다. |
+| 점검 헤더 ↔ 위반 상세 | 점검은 `Inspection ID`당 한 행인데 `Violations`는 한 셀에 여러 조각을 담을 수 있습니다. 위반 조각을 그대로 붙여 점검 건수를 세면 위반이 여러 개 있는 점검이 중복 계산됩니다. | 원천 순번과 조각 번호로 위반을 추적하고 코드 버전을 보존합니다. 점검 수준 지표에 결합할 때는 점검 키별로 필요한 값을 먼저 집계합니다. |
+| 공용 점검본 ↔ 관점별 검증본 | 05번 검증본과 공용본은 모두 318,627행이지만 SHA-256이 다릅니다. 행 수가 같아도 상호·위반 원문·좌표 등의 값이나 순서가 같다고 판단할 수 없습니다. | 원천 매니페스트에서 해시를 확인하고, 같은 입력끼리 키·값·행 수를 대조합니다. 다른 스냅샷의 결과는 출처를 명시합니다. |
+
+[04 컬럼 표준화](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license/02_silver/README.md) · [05 공간 배정과 경계 버전](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/05_geospatial/model.md) · [02 위반 상세와 품질 대사](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/02_violation/README.md)
+
+공용 Silver를 관점별 코드에 연결할 때도 호환 조건이 필요합니다. 예를 들어 공용 점검 `inspection_key`는 `large_string`, 기존 04번의 키는 `string`이라 초기 검증이 실패했습니다. 임시 입력에서 기존 04번 규격으로 맞춘 뒤 Gold 검사 23개를 통과했고 Fact 2개와 차원 3개의 값이 일치했습니다. 02번은 공용 Bronze의 원천 해시를 기존 코드가 읽는 `origin_sha256`에도 전달해 대조했습니다. [관점별 호환성 비교](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/81c13c2/src/domains/integration/README.md#관점별-비교-실행)
 
 ## WBS
 
@@ -29,16 +44,19 @@
 
 ## 팀 통합 작업
 
-아래 작업은 **역할 분담 완료 · 구현 대기** 상태입니다.
+| 작업 | 상태 | 확인할 내용 |
+| --- | --- | --- |
+| 공용 Bronze·Silver 통합 | 스냅샷 배포 완료 | 점검 318,627행, 인허가 1,212,132행, 지역 77행을 원천부터 Silver까지 대조하고 배포 산출물 7개의 복원·체크섬을 확인했습니다. |
+| 관점별 입력 전환 | 역할 분담 완료 · 구현 대기 | 기존 입력 경로를 공용본으로 바꾸고 02번 메타데이터와 04번 타입 호환을 적용한 뒤 재검증합니다. |
+| Gold 통합 | 역할 분담 완료 · 구현 대기 | 공용 점검 키와 테이블별 한 행의 의미를 대조해 관점별 결과를 연결합니다. |
+| Gold 중복 차원 정리 | 역할 분담 완료 · 구현 대기 | 의미·키·행 단위가 같은 차원을 확인해 공용 차원으로 정리합니다. |
+| 팀 공용 AI-Ready 데이터 제작 | 역할 분담 완료 · 구현 대기 | 예측 기준일, 사용 가능한 입력, 미래 정답 관찰 기간, 시간순 학습·검증 분할을 정의합니다. |
 
-| 작업 | 확인할 내용 |
-| --- | --- |
-| 공용 Bronze·Silver 통합 | 관점별 적재를 비교하고, 원천별 공용 Bronze와 Silver 컬럼·타입·표준화 규칙을 확정합니다. |
-| Gold 통합 | 공용 점검 키와 테이블별 한 행의 의미를 대조해 관점별 결과를 연결합니다. |
-| Gold 중복 차원 정리 | 의미·키·행 단위가 같은 차원을 확인해 공용 차원으로 정리합니다. |
-| AI-Ready 데이터 제작 | 예측 기준일, 사용 가능한 입력, 미래 정답 관찰 기간, 시간순 학습·검증 분할을 정의한 뒤 산출물을 만듭니다. |
+[공용 배포·검증 근거](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/11)
 
 ## 요구사항 명세
+
+단계별 처리 조건, 검증 파일과 결과는 README의 요구사항 표에 정리했습니다. 아래에는 관점별 설계와 구현 범위를 정할 때 보는 규칙과 시나리오를 기록합니다.
 
 ### 저장소에 반영한 작업 규칙
 
@@ -66,34 +84,22 @@
 
 draw.io 첫 페이지는 04번의 실제 Gold 모델이고 두 번째 페이지는 01~05가 공용 점검 키를 쓰는 통합 검토안입니다. 04번에서 `dim_date.date_key`는 점검 팩트에는 점검일, 인허가 이력 팩트에는 발급일을 뜻합니다. 두 팩트가 면허·사업장·날짜 차원을 공유하며, 점검의 선택 인허가 ID는 후보가 하나일 때만 채웁니다. [04 Gold 모델과 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license/03_gold/README.md)
 
-| 테이블·산출물 | 한 행의 의미와 키 | 측정값과 계산 근거 |
-| --- | --- | --- |
-| 01 `fact_inspection` | 점검 1건 · `inspection_key` | 표준 결과에서 평가·불합격 건수를 집계합니다. 불합격률은 불합격 건수를 평가 완료 건수로 나눈 값입니다. |
-| 02 `fact_inspection_violation` | 정상 처리한 위반 조각 1개 · `source_row_num` × `item_sequence_num` | 파싱하고 검증한 조각 수를 셉니다. 공용 코드 관측은 같은 점검·코드 버전·코드를 중복 제거해 별도로 제공합니다. |
-| 03 `repeat_violation_mart` | 기준 점검 × 위반 코드 버전 × 코드 | 비교 가능한 기준·후속 점검 쌍에서 같은 코드가 다시 관측됐는지 판정합니다. 재관측률의 분모는 비교 가능한 코드 행입니다. |
-| 03 `inspection_reinspection_mart` | 기준 불합격 점검 1건 | 정해진 기간·유형으로 연결한 후속 점검 건수와 결과를 기록합니다. 해당 후속 점검이 연결된 경우 점검일 차이를 계산합니다. |
-| 04 `fact_inspection_license_match` | 점검 1건 · `inspection_key` | `candidate_count_num`은 면허번호와 양끝을 포함한 유효기간 조건이 모두 맞는 인허가 이력 수입니다. |
-| 04 `fact_license_event` | 인허가 이력 1건 · `license_event_key` | 원천 발급·갱신 등 이력과 기간을 보존합니다. 이력 건수는 해당 행 수로 집계합니다. |
-| 04 `dim_license` · `dim_establishment` · `dim_date` | 면허번호 1개 · 사업장 1곳 · 날짜 1일. 각 차원에 `__unknown__` 항목 포함 | 키는 각각 `license_number_key`, `establishment_key`, `date_key`입니다. 사업장 키는 계정번호와 사업장 번호의 조합입니다. |
-| 05 `inspection_area_period` | 기간 단위 × 기간 시작일 × 지역 또는 미배정 사유 | 점검 수·평가 수·불합격 수를 합산합니다. 지역 비교에는 배정 범위와 부분 기간 표시를 함께 제공합니다. |
+README의 Fact·마트 표에 각 테이블의 행 단위와 측정값을 정리했습니다. 실제 결합에서 적용할 세부 기준은 다음과 같습니다.
+
+- **위반·후속 점검을 점검 Fact에 붙일 때** 위반 상세의 `source_row_num` × `item_sequence_num`과 점검 Fact의 `inspection_key`는 행 단위가 다릅니다. 필요한 위반 코드나 후속 점검 값을 점검 키별로 집계한 뒤 붙이고, 조인 전후 점검 키 수를 대조합니다.
+- **04 차원 참조** `dim_license`는 `license_number_key`, `dim_establishment`는 `establishment_key`, `dim_date`는 `date_key`가 기본키입니다. 사업장 키는 계정번호와 사업장 번호의 조합입니다. 각 차원의 `__unknown__` 항목으로 미확정 참조를 추적합니다.
+- **재관측과 지역 지표** 재관측률은 기준·후속 점검에서 비교할 수 있는 위반 코드 행을 분모로 씁니다. 지역 비교는 좌표 배정 범위와 부분 기간 여부를 함께 봅니다. 집계 범위가 다르면 분자와 분모를 각각 대조합니다.
 
 [01 분석 리포트](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/01_inspection_proposal.md) · [02 팀원 공유 스키마](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/02_violation/team_integration_schema_draft.md) · [03 마트 정의](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/03_repeat_inspection.md) · [05 지역 지표 정의](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/05_geospatial/model.md)
 
 ## 주요 프로시저
 
-아래는 팀 통합 후의 목표 흐름입니다. 관점별 결과는 수행 결과에 기록했습니다.
+README에 단계별 입력·출력과 실행 코드를 정리했습니다. 관점별 산출물을 재현하거나 연결할 때는 다음 예외를 확인합니다.
 
-| 단계 | 입력 → 출력 | 검증과 예외 처리 |
-| --- | --- | --- |
-| Origin | 공용 CSV 조각·GeoJSON·컬럼 설명 JSON → 복원 CSV | 분할 파일과 복원본의 SHA-256을 대조하고 원천 버전을 고정합니다. |
-| Bronze | 복원 CSV·GeoJSON → Parquet | 원천 값과 논리 행 수를 보존합니다. 원천 순번, 스냅샷 식별자, 적재 기록으로 추적합니다. |
-| 표준화 | Bronze 원천 컬럼 → Silver 표준 컬럼 후보 | 식별자는 문자열, 날짜는 달력 날짜, 위경도는 수치형으로 변환합니다. 코드표 매핑과 파싱 사유를 기록합니다. |
-| 품질 검증 | 원천과 변환 결과 → 검증 보고서·예외 목록 | 행 수, 공란, 중복, 타입, 참조 키, 날짜 구간, 파싱 결과와 분모를 대조합니다. 위반 파생 테이블은 정상·격리 조각 수를 대사합니다. |
-| Silver | 검증한 점검·인허가·지역 데이터와 파생 결과 → 일관된 테이블 | 기본 행을 원천 순번과 업무 키로 역추적합니다. 관점별 품질 검증을 통과한 입력을 Gold에 전달합니다. |
-| Gold | Silver → Fact·Dim·관점별 마트 | Fact grain, PK/FK, 조인 전후 행 수, 측정값과 집계 분모를 검사합니다. |
-| AI-Ready · 계획 | Gold → 시점 기준 학습 입력·정답 | 기준 시점, 입력 시점, 미래 정답 구간, 시간순 분할을 검증할 예정입니다. |
-
-표준화와 품질 검증은 Silver가 분석 입력으로 쓰일 때 갖춰야 할 과정입니다. 관점별 실행기는 Silver를 생성한 뒤 별도로 대사하는 방식도 사용합니다.
+- **Bronze** CSV는 헤더 다음부터 논리 레코드를 셉니다. 인용부호 안에 줄바꿈이 있어도 같은 행으로 읽습니다. `source_row_num`은 원천 파일과 해시가 같은 경우에만 추적 키로 비교합니다.
+- **Silver와 품질 검증** 04 실행기는 Silver 생성 후 Bronze와 Silver를 대조합니다. 결측이나 이상치가 남아 있어도 예외 사유와 전후 집계가 정확히 재현되면 해당 품질 검증은 통과할 수 있습니다.
+- **Gold** 04 검증은 PK·FK와 행 보존을 확인한 뒤 Silver에서 유효기간 후보 수와 매칭 상태를 재계산합니다. 팀 통합에서는 위반·재검사 등 일대다 출력의 집계 단위를 먼저 정해야 합니다.
+- **AI-Ready 계획** 기준일 이전에 알 수 있었던 특성과 이후 실제 결과의 관찰 구간을 분리하고 시간순으로 학습·검증 구간을 나눕니다. 팀 공용 산출물은 역할 분담을 완료했습니다.
 
 ## 수행 결과
 
