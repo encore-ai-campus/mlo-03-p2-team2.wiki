@@ -1,0 +1,132 @@
+# 프로젝트 상세
+
+2026-11-23 검토본입니다. 관점별 구현과 병합 기록은 GitHub `main`의 `be744f2`와 01~05 관점별 보고서를 기준으로 확인했습니다. 팀 통합은 역할 분담을 마친 상태입니다. [검토 기준 커밋](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/be744f2)
+
+## 원천과 AS-IS
+
+| 원천 · 팀 공용 스냅샷 | 실제 데이터에서 확인한 문제 | 분석에 미치는 영향 |
+| --- | --- | --- |
+| 식품위생 점검 · 318,627행 × 17열 | `Violations`에 코드·설명·메모가 섞여 있습니다. 03번 보고서에서 원문 공란을 90,022건 확인했습니다. 면허번호 공란 19건, `0` 840건, `9999999` 1건도 확인했습니다. | 원문 공란은 위반 미발생과 구분해야 합니다. 면허번호 예외는 사업장 연결에 영향을 줍니다. 2018-07-01 전후로 점검 절차가 달라 위반 코드 비교에는 버전이 필요합니다. |
+| 사업체 인허가 · 1,212,132행 × 37열 | 동일 면허번호로 발급·갱신 이력이 여러 건이고, 유효기간이 비거나 역전된 기록이 있습니다. 04번에서 시작일 공란 2,719건, 만료일 공란 170건, 기간 역전 2,963건을 확인했습니다. | 면허번호만 합치면 점검 행이 늘어날 수 있습니다. 점검일이 기록된 기간 안에 있는지 확인하고 후보 수를 남겨야 합니다. |
+| 커뮤니티 지역 경계 · 77개 Feature | 주소와 지역 경계가 별도이고 점검에는 좌표 공란·경계 밖 위치가 있습니다. 05번 로컬 검증용 점검 파일의 행 수는 공용본과 같지만 SHA-256이 달랐습니다. | 지역 배정에는 좌표계와 경계 버전이 필요합니다. 입력 해시가 다른 결과는 배치별로 구분해야 합니다. |
+
+[시카고시 식품위생 점검](https://data.cityofchicago.org/d/4ijn-s7e5) · [사업체 인허가](https://data.cityofchicago.org/d/r5kz-chrr) · [지역 경계](https://data.cityofchicago.org/d/igwz-8jzy) · [공용 원천 매니페스트](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/metadata/source_catalog/verification/download_manifest.csv) · [03 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/03_repeat_inspection.md) · [04 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license.md) · [05 입력 스냅샷](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/05_geospatial/README.md)
+
+## WBS
+
+2026-11-20 금요일에 기록된 커밋과 PR을 작업 단위로 정리했습니다. 시간은 KST이며 오른쪽의 시간은 작업 시간 추정이 아니라 커밋 또는 병합 시각입니다.
+
+| ID | 범위 | 수행한 작업 | 금요일 기록과 결과 |
+| --- | --- | --- | --- |
+| 1.0 | 공용 기반 | 원천 프로파일링, Bronze 적재, Silver 표준안, 원천 SHA-256과 단계 폴더 확정 | 09:49~10:42 [Bronze 적재](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/243ad0d) · [원천 조사](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/f88e685) · [Silver 표준안](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/a33fadf). 16:45 [공용 원천과 폴더](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/69d1105) |
+| 1.1 | 01 점검 성과 | 점검 성과 단계별 처리와 성과 집계, 팀 경로 맞춤 | 16:41 [파이프라인](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/0e1cd9b), 17:44 [경로 정합](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/7080986), 17:46 [공용 브랜치 통합 기록](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/25c0e39) |
+| 1.2 | 02 위반 유형 | 위반 원문 구조화, 정상·격리 대사, 스타 스키마와 분석 마트, 스냅샷 | 12:49~15:05 [Silver 표준화](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/810caa0) · [품질 대사](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/ebfd77a) · [Gold](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/ced92b1). 17:59 [PR #4](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/4) · 18:18 [PR #5](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/5) |
+| 1.3 | 03 반복·재검사 | 같은 면허의 이력 연결, 재검사 기간 처리, 반복 위반·재검사 마트와 보고서 | 12:03~16:52 [기본 파이프라인](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/e1c24b3) · [30일 제한](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/5593942) · [공용 데이터 연결](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/35d2b8c). 17:19 [PR #2](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/2) |
+| 1.4 | 04 인허가 | 표준화와 기간 매칭, 단계별 검증, Parquet 및 체크섬을 단계 폴더에 반영 | 12:41 [파이프라인 정리](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/4ca8b19), 16:52 [Parquet 반영](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/5e5e779), 16:58 [PR #1](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/1) |
+| 1.5 | 05 지역 분석 | 지역 배정·기간별 집계, 01·02 입력 계약, 검증과 실행 문서 | 16:36 [공간 파이프라인](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/08e03e0) · [검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/commit/847aa97). 17:54 [PR #3](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/3) |
+
+11월 22일에는 02번이 공용 Bronze 재사용, 폴더 정리, 고정 위반 키와 파싱 상태 처리를 추가했습니다. 위 WBS의 11월 20일 작업과 구분합니다. [PR #6](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/6) · [PR #7](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/7) · [PR #8](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/8) · [PR #9](https://github.com/encore-ai-campus/mlo-03-p2-team2/pull/9)
+
+## 팀 통합 작업
+
+아래 작업은 **역할 분담 완료 · 구현 대기** 상태입니다.
+
+| 작업 | 확인할 내용 |
+| --- | --- |
+| 공용 Bronze·Silver 통합 | 관점별 적재를 비교하고, 원천별 공용 Bronze와 Silver 컬럼·타입·표준화 규칙을 확정합니다. |
+| Gold 통합 | 공용 점검 키와 테이블별 한 행의 의미를 대조해 관점별 결과를 연결합니다. |
+| Gold 중복 차원 정리 | 의미·키·행 단위가 같은 차원을 확인해 공용 차원으로 정리합니다. |
+| AI-Ready 데이터 제작 | 예측 기준일, 사용 가능한 입력, 미래 정답 관찰 기간, 시간순 학습·검증 분할을 정의한 뒤 산출물을 만듭니다. |
+
+## 요구사항 명세
+
+### 저장소에 반영한 작업 규칙
+
+- 팀 공용 원천과 체크섬은 `data/00_origin/`에서 관리합니다. Bronze Parquet에 원천 값과 논리 행 순번을 보존합니다. 분석 연결에는 `inspection_key` 같은 업무 키를 사용합니다.
+- Bronze·Silver·Gold 산출물은 단계별 01~05 관점 폴더에서 관리합니다. 테이블의 한 행이 무엇인지, 키가 유일한지, 저장된 체크섬이 입력과 맞는지 확인합니다.
+- 컬럼명·타입·결측·코드 변환을 데이터 사전에 기록합니다. 단계별 코드와 검증 결과를 대조한 뒤, 행 단위·키·스키마·값·처리 규칙이 같은 테이블을 공용화합니다.
+
+[공용 작업 규칙](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/AGENTS.md) · [표준화 기준과 코드표](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/data_integration_conventions.md)
+
+### 페르소나와 예측·분석 시나리오
+
+아래는 관점별 구현을 예측 과제로 확장하는 검토안입니다. 배정이나 우선순위 결정에는 점검 결과와 데이터가 관측된 범위를 같이 제공합니다.
+
+| 관점 · 페르소나 | 상황과 풀어야 할 문제 | 필요한 원천과 처리 | 필요한 결과와 수용 기준 |
+| --- | --- | --- | --- |
+| 01 점검 성과 · 점검 배정 담당자 | 다음 점검의 불합격 위험을 비교해 점검 순서를 정합니다. | 점검 CSV의 날짜·시설 유형·위험등급·결과를 표준화하고, 기준 시점 이전의 그룹별 평가·불합격 건수를 집계합니다. | 점검 1건당 하나의 입력. 이후 평가 완료 점검의 `FAIL`을 정답 후보로 정의하고, 집계는 `불합격 건수 ÷ 평가 완료 건수`를 재현합니다. |
+| 02 위반 유형 · 교육 기획자 | 다음 평가에서 어떤 위반 코드가 관측될지 살펴 교육 주제를 고릅니다. | `Violations`에서 코드와 버전을 추출합니다. 정상 조각·격리 조각을 대사하고 공란·부분 파싱·실패 상태를 남깁니다. | 과거 위반 코드를 시점 이전 입력으로 제공하고 이후 점검에서 관측한 코드를 다중 정답 후보로 둡니다. 원문 공란과 미관측은 분모 계산에서 구분합니다. |
+| 03 반복·재검사 · 후속 점검 담당자 | 같은 문제가 다시 나타나거나 후속 점검이 불합격할 가능성을 판단합니다. | 점검 이력을 면허번호 기준으로 시간 정렬합니다. 코드 버전을 맞춰 다음 점검을 찾고, 재검사는 현 구현의 1~30일 범위와 유형 규칙으로 연결합니다. | 기준 점검·코드당 재관측 또는 기준 불합격 점검당 후속 결과를 기록합니다. 같은 날의 순서, 공란, 파싱 실패, 관찰 기간 부족을 명시합니다. |
+| 04 인허가 · 사업장 데이터 분석가 | 점검 이전 인허가 이력을 연결해 차기 점검의 입력 정보로 사용할 수 있는지 확인합니다. | 점검과 인허가의 면허번호·날짜를 표준화합니다. 번호가 같고 시작일 ≤ 점검일 ≤ 만료일인 기록을 후보로 셉니다. | 점검 1건당 한 행과 후보 수를 보존합니다. 단일 후보만 이력을 연결하고, 학습에 사용할 경우 시점 전에 알 수 있었던 이력만 입력에 포함합니다. |
+| 05 지역 분석 · 지역 운영 담당자 | 다음 달 우선적으로 살필 지역을 정하기 위해 지역별 점검 결과를 비교합니다. | 점검 좌표를 버전이 있는 지역 경계에 매핑하고, 지역·기간별 평가와 불합격 건수를 집계합니다. | 지역·완료 월 단위의 과거 집계를 입력으로 사용합니다. 미래 월의 불합격률을 정답 후보로 두며 좌표 미배정, 소표본, 부분 월 여부를 함께 제공합니다. |
+
+팀 검토에서는 평가 완료 결과를 `PASS`, `PASS W/ CONDITIONS`, `FAIL`로 두고, 불합격률을 `FAIL ÷ 평가 완료 건수`로 계산하는 기준을 사용합니다. 기간이나 그룹을 합칠 때 분자와 분모를 각각 더합니다. 위반 관측 분모, 필수 공용 컬럼, 경계·인허가 예외와 예측 정답의 관찰 기간은 관점별 구현을 대조해 확정합니다.
+
+## ERD와 측정값
+
+draw.io 첫 페이지는 04번의 실제 Gold 모델이고 두 번째 페이지는 01~05가 공용 점검 키를 쓰는 통합 검토안입니다. 04번에서 `dim_date.date_key`는 점검 팩트에는 점검일, 인허가 이력 팩트에는 발급일을 뜻합니다. 두 팩트가 면허·사업장·날짜 차원을 공유하며, 점검의 선택 인허가 ID는 후보가 하나일 때만 채웁니다. [04 Gold 모델과 검증](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license/03_gold/README.md)
+
+| 테이블·산출물 | 한 행의 의미와 키 | 측정값과 계산 근거 |
+| --- | --- | --- |
+| 01 `fact_inspection` | 점검 1건 · `inspection_key` | 표준 결과에서 평가·불합격 건수를 집계합니다. 불합격률은 불합격 건수를 평가 완료 건수로 나눈 값입니다. |
+| 02 `fact_inspection_violation` | 정상 처리한 위반 조각 1개 · `source_row_num` × `item_sequence_num` | 파싱하고 검증한 조각 수를 셉니다. 공용 코드 관측은 같은 점검·코드 버전·코드를 중복 제거해 별도로 제공합니다. |
+| 03 `repeat_violation_mart` | 기준 점검 × 위반 코드 버전 × 코드 | 비교 가능한 기준·후속 점검 쌍에서 같은 코드가 다시 관측됐는지 판정합니다. 재관측률의 분모는 비교 가능한 코드 행입니다. |
+| 03 `inspection_reinspection_mart` | 기준 불합격 점검 1건 | 정해진 기간·유형으로 연결한 후속 점검 건수와 결과를 기록합니다. 해당 후속 점검이 연결된 경우 점검일 차이를 계산합니다. |
+| 04 `fact_inspection_license_match` | 점검 1건 · `inspection_key` | `candidate_count_num`은 면허번호와 양끝을 포함한 유효기간 조건이 모두 맞는 인허가 이력 수입니다. |
+| 04 `fact_license_event` | 인허가 이력 1건 · `license_event_key` | 원천 발급·갱신 등 이력과 기간을 보존합니다. 이력 건수는 해당 행 수로 집계합니다. |
+| 04 `dim_license` · `dim_establishment` · `dim_date` | 면허번호 1개 · 사업장 1곳 · 날짜 1일. 각 차원에 `__unknown__` 항목 포함 | 키는 각각 `license_number_key`, `establishment_key`, `date_key`입니다. 사업장 키는 계정번호와 사업장 번호의 조합입니다. |
+| 05 `inspection_area_period` | 기간 단위 × 기간 시작일 × 지역 또는 미배정 사유 | 점검 수·평가 수·불합격 수를 합산합니다. 지역 비교에는 배정 범위와 부분 기간 표시를 함께 제공합니다. |
+
+[01 분석 리포트](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/01_inspection_proposal.md) · [02 팀원 공유 스키마](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/02_violation/team_integration_schema_draft.md) · [03 마트 정의](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/03_repeat_inspection.md) · [05 지역 지표 정의](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/05_geospatial/model.md)
+
+## 주요 프로시저
+
+아래는 팀 통합 후의 목표 흐름입니다. 관점별 결과는 수행 결과에 기록했습니다.
+
+| 단계 | 입력 → 출력 | 검증과 예외 처리 |
+| --- | --- | --- |
+| Origin | 공용 CSV 조각·GeoJSON·컬럼 설명 JSON → 복원 CSV | 분할 파일과 복원본의 SHA-256을 대조하고 원천 버전을 고정합니다. |
+| Bronze | 복원 CSV·GeoJSON → Parquet | 원천 값과 논리 행 수를 보존합니다. 원천 순번, 스냅샷 식별자, 적재 기록으로 추적합니다. |
+| 표준화 | Bronze 원천 컬럼 → Silver 표준 컬럼 후보 | 식별자는 문자열, 날짜는 달력 날짜, 위경도는 수치형으로 변환합니다. 코드표 매핑과 파싱 사유를 기록합니다. |
+| 품질 검증 | 원천과 변환 결과 → 검증 보고서·예외 목록 | 행 수, 공란, 중복, 타입, 참조 키, 날짜 구간, 파싱 결과와 분모를 대조합니다. 위반 파생 테이블은 정상·격리 조각 수를 대사합니다. |
+| Silver | 검증한 점검·인허가·지역 데이터와 파생 결과 → 일관된 테이블 | 기본 행을 원천 순번과 업무 키로 역추적합니다. 관점별 품질 검증을 통과한 입력을 Gold에 전달합니다. |
+| Gold | Silver → Fact·Dim·관점별 마트 | Fact grain, PK/FK, 조인 전후 행 수, 측정값과 집계 분모를 검사합니다. |
+| AI-Ready · 계획 | Gold → 시점 기준 학습 입력·정답 | 기준 시점, 입력 시점, 미래 정답 구간, 시간순 분할을 검증할 예정입니다. |
+
+표준화와 품질 검증은 Silver가 분석 입력으로 쓰일 때 갖춰야 할 과정입니다. 관점별 실행기는 Silver를 생성한 뒤 별도로 대사하는 방식도 사용합니다.
+
+## 수행 결과
+
+| 관점 | 입력·처리 전 → 처리 후 | 결과 근거 |
+| --- | --- | --- |
+| 01 | 공용 점검 318,627건 → 평가 완료 273,488건, 전체 불합격 61,344건, 불합격률 22.43% | [01 성과 리포트](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/01_inspection_proposal.md) |
+| 02 | 점검 318,627행의 위반 원문 → 후보 1,031,073조각 → 정상 1,029,281조각 + 격리 1,792조각 | [02 단계별 결과](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/02_violation/README.md) |
+| 03 | 불합격 기준 점검 61,344건 → 1~30일 내 재검사 연결 54,106건. 공용 입력 적용 후 비교 가능 위반 333,856행 중 130,574행 재관측(39.1%) | [03 검증과 재검사 결과](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/03_repeat_inspection.md) |
+| 04 | 점검 318,627행·인허가 1,212,132행 → 동일한 Bronze·Silver 행 수 → Gold 점검 매칭 318,627행. 후보 1개 232,383건, 후보 여러 개 1,401건, 후보 0개 84,843건 | [04 단계 검증 39개와 체크섬](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/04_license/README.md) |
+| 05 | 05 로컬 비교본의 점검 318,627건 → 단일 지역 317,238건, 좌표 공란 1,065건, 경계 밖 324건 | [05 스냅샷과 배정 결과](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/05_geospatial/README.md) |
+
+05 로컬 비교 결과의 점검 원천 SHA-256은 공용본과 다르므로 지역 배정 수치에는 해당 비교본 기준을 표시합니다.
+
+## 시연
+
+공용 점검 원천에서 `Inspection ID=2646979`인 실제 한 건을 추적합니다. 상호와 주소를 제외한 검증 필드만 표시합니다.
+
+| 단계 | 실제 값 또는 후속 설계 |
+| --- | --- |
+| Origin | `License #=2398495`, `Inspection Date=11/18/2026`, `Results=Fail` |
+| Bronze | 같은 값에 `source_row_num=4` 추가. 원천에서 행을 다시 확인할 수 있습니다. |
+| Silver | `inspection_key='2646979'`, `license_number_key='2398495'`, `inspection_dtm=2026-11-18`, `result_cd='FAIL'` |
+| 품질 | 점검 키·행 보존, 타입, 면허번호와 기간 매칭을 단계별 검증으로 확인합니다. |
+| Gold | `candidate_count_num=1`, `match_status_cd='UNIQUE_MATCH'`, `matched_license_event_id='3031292'`. 기록 기간 `2025-07-16~2027-07-15`에 점검일이 포함됩니다. |
+
+AI-Ready 설계에서는 이 점검 이전의 이력만 입력으로 사용하고, 해당 점검의 `FAIL`을 정답으로 분리하는 방식을 검토합니다.
+
+04번 검증은 저장소 루트에서 실행합니다. 분할한 Bronze 인허가 파일을 복원하는 방법은 04번 실행 문서에 있습니다.
+
+```powershell
+python src/ingestion/restore_origin.py --restore
+python src/domains/04_license/run_pipeline.py
+python -m pytest -q tests/domains/04_license tests/test_restore_origin.py
+```
+
+시연용 HTML 보고서는 저장소에서 받아 브라우저로 열 수 있습니다. [02 위반 유형 분석 HTML](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/02_violation/violations_analysis.html) · [03 재검사와 재관측 분석 HTML](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/reports/03_repeat_inspection/inspection_analysis.html) · [04 실행 문서](https://github.com/encore-ai-campus/mlo-03-p2-team2/blob/be744f2/docs/domains/04_license.md#산출물-재현)
